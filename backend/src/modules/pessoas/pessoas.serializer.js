@@ -1,5 +1,5 @@
 /**
- * Converte o resultado do Prisma (camelCase, Date, Decimal) para o formato que o frontend
+ * Converte o resultado do repository (camelCase, Date, numeric) para o formato que o frontend
  * já consome hoje (snake_case, datas "AAAA-MM-DD", números). Nunca expõe a senha.
  */
 const { formatDateOnly } = require("../../utils/date");

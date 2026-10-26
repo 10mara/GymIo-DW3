@@ -1,24 +1,20 @@
 {
   "name": "gymio-backend",
   "version": "3.0.0",
-  "description": "Backend do GymIO - Node.js + Express + Prisma + PostgreSQL (Supabase, Direct Connection)",
+  "description": "Backend do GymIO - Node.js + Express + Drizzle ORM + PostgreSQL (Supabase, Direct Connection)",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "postinstall": "prisma generate",
     "db:check": "node scripts/check-db.js",
-    "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate",
-    "prisma:pull": "prisma db pull",
-    "prisma:studio": "prisma studio",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.js",
+    "db:studio": "drizzle-kit studio --config=drizzle.config.js",
     "test": "node --test tests/*.test.js"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@prisma/client": "^6.16.0",
     "@supabase/supabase-js": "^2.118.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
@@ -33,7 +29,6 @@
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
-    "nodemon": "^2.0.22",
-    "prisma": "^6.16.0"
+    "nodemon": "^2.0.22"
   }
 }

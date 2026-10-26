@@ -1,3 +1,7 @@
+// Os testes SEMPRE rodam no fuso do Brasil (UTC-3): é onde datas/horas lidas do banco como "local" por
+// engano aparecem. Em UTC esse tipo de erro passaria despercebido.
+process.env.TZ = "America/Sao_Paulo";
+
 /**
  * Prepara o ambiente dos testes unitários (sem banco, sem rede).
  *  - define variáveis de ambiente falsas ANTES de src/config/env.js ser carregado;
@@ -42,6 +46,21 @@ function stubModule(relativoAoSrc, exportsFalsos) {
   return resolvido;
 }
 
+/**
+ * Substitui a conexão compartilhada (backend/db/index.js) por uma falsa — veja helpers/fakeDb.js.
+ * Deve ser chamado ANTES de carregar o repository que a utiliza.
+ */
+function stubBanco(banco) {
+  const resolvido = require.resolve(path.join(__dirname, "..", "..", "db", "index.js"));
+  require.cache[resolvido] = {
+    id: resolvido,
+    filename: resolvido,
+    loaded: true,
+    exports: { db: banco.db, pool: banco.pool, schema: banco.schema },
+  };
+  return resolvido;
+}
+
 /** Força um require "limpo" de um módulo do src (útil entre testes). */
 function freshRequire(relativoAoSrc) {
   const resolvido = require.resolve(path.join(__dirname, "..", "..", "src", relativoAoSrc));
@@ -49,4 +68,4 @@ function freshRequire(relativoAoSrc) {
   return require(resolvido);
 }
 
-module.exports = { stubModule, freshRequire };
+module.exports = { stubModule, stubBanco, freshRequire };

@@ -7,7 +7,7 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
 const env = require("./config/env");
-const { checkDatabaseConnection, disconnectDatabase } = require("./config/prisma");
+const { checkDatabaseConnection, closeDatabaseConnection } = require("../db");
 const { notFound, errorHandler } = require("./middlewares/errorMiddleware");
 
 const app = express();
@@ -86,7 +86,7 @@ app.use(errorHandler);
 async function start() {
   try {
     await checkDatabaseConnection();
-    console.log("PostgreSQL conectado (Direct Connection via Prisma).");
+    console.log("PostgreSQL conectado (Direct Connection via Drizzle).");
   } catch (err) {
     console.error("Falha ao conectar no PostgreSQL:", err.message);
     process.exit(1);
@@ -99,7 +99,7 @@ async function start() {
 
   const encerrar = async () => {
     server.close(async () => {
-      await disconnectDatabase();
+      await closeDatabaseConnection();
       process.exit(0);
     });
   };
@@ -107,4 +107,7 @@ async function start() {
   process.on("SIGTERM", encerrar);
 }
 
-start();
+// Só sobe o servidor quando executado diretamente (`node src/server.js` / nodemon); os testes importam o `app`.
+if (require.main === module) start();
+
+module.exports = { app };

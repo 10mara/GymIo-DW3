@@ -9,21 +9,14 @@ function required(name) {
 }
 
 const nodeEnv = process.env.NODE_ENV || "development";
-const databaseConnectionLimit = Number(process.env.DATABASE_CONNECTION_LIMIT || 5);
-
-if (!Number.isInteger(databaseConnectionLimit) || databaseConnectionLimit < 1) {
-  throw new Error("DATABASE_CONNECTION_LIMIT deve ser um inteiro positivo.");
-}
-
 const env = {
   nodeEnv,
   isProd: nodeEnv === "production",
   port: Number(process.env.PORT || 3002),
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
 
-  // Usada pelo Prisma (schema.prisma lê direto de process.env.DATABASE_URL)
+  // Conexão com o banco: ver backend/db/index.js (Pool pg + Drizzle) e backend/config/env.js.
   databaseUrl: required("DATABASE_URL"),
-  databaseConnectionLimit,
 
   jwtSecret: required("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "8h",

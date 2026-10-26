@@ -1,16 +1,16 @@
 # GymIO — Backend
 
-Node.js + Express + Prisma, conectado **diretamente** ao PostgreSQL (Supabase).
+Node.js + Express + Drizzle ORM, conectado **diretamente** ao PostgreSQL (Supabase).
 
 ```
-Routes → Controllers → Services → Repositories → Prisma → PostgreSQL
+Routes → Controllers → Services → Repositories → Drizzle → PostgreSQL
 ```
 
 ## Como rodar
 
 ```bash
 cd backend
-npm install                 # roda "prisma generate" automaticamente
+npm install
 npm run dev                 # http://localhost:3002  (Swagger em /api-docs)
 npm test                    # testes unitários (não precisam de banco)
 ```
@@ -20,8 +20,9 @@ Nunca versione o `.env`. O `.env.example` só tem placeholders.
 ## Estrutura
 
 ```
-prisma/schema.prisma        modelo do banco (conferir antes de qualquer migration)
-src/config/                 env.js e prisma.js (ÚNICO PrismaClient — todos os módulos o reutilizam)
+db/schema.js               schema Drizzle = espelho do banco real (fonte única; ver aviso abaixo)
+db/index.js                 ÚNICA conexão: Pool pg + Drizzle (todos os módulos usam `db` daqui)
+src/config/                 env.js
 src/middlewares/            authMiddleware, errorMiddleware
 src/utils/                  AppError, asyncHandler, validators, date (fuso da academia)
 src/modules/<modulo>/       index.js, *.routes, *.controller, *.service, *.repository
@@ -49,9 +50,10 @@ crie `src/modules/<modulo>/`, apague os arquivos legados correspondentes e remov
 
 ## Pontos de integração pendentes
 
-- `acesso.repository.findAssinaturasDoAluno` e `dashboard.repository` leem assinaturas/financeiro direto do Prisma.
+- `acesso.repository.findAssinaturasDoAluno` e `dashboard.repository` leem assinaturas/financeiro direto do banco.
   Quando Matrículas (Marjory) e Financeiro (Samara) forem migrados, trocar por chamadas aos services deles.
-- `db/index.js` (legado) abre um pool `pg` próprio, além do Prisma. Deve sumir quando os últimos módulos legados migrarem.
+- `config/database.js` (legado, usado por `models/conta.js` e `models/movimentacaoFinanceira.js`) abre OUTRO pool `pg` lendo `DB_HOST/DB_USER/...`.
+  Para ter uma única conexão, trocar nesses models `require("../config/database")` por `require("../db")` (também exporta `pool`).
 
 ## Observações de comportamento
 
@@ -60,3 +62,15 @@ crie `src/modules/<modulo>/`, apague os arquivos legados correspondentes e remov
   após uma saída há intervalo mínimo de 5 min. Registros do mesmo aluno são serializados (lock no Postgres).
 - Dashboard conta só **entradas liberadas** como "acessos"; "vencendo hoje" ignora assinaturas canceladas.
 - Editar pessoa com a senha vazia ou mascarada (`••••••••`) **mantém** a senha atual.
+
+## Drizzle: schema e migrations
+
+`db/schema.js` espelha o banco real (UUID em todas as tabelas, tipos de data/hora e políticas RLS idênticos).
+Quando ele e o banco estão iguais, `npm run db:generate` responde **"No schema changes, nothing to migrate"**.
+Se gerar um arquivo `.sql` novo em `drizzle/`, leia-o antes de qualquer coisa: algo no schema divergiu do banco.
+
+- Para mudar o banco: edite `db/schema.js`, rode `npm run db:generate`, **revise o SQL** e aplique com backup.
+- **Nunca** rode `drizzle-kit push` no banco compartilhado: ele reescreve colunas e pode apagar dados.
+- Colunas `date` chegam como texto `"AAAA-MM-DD"`; os repositories convertem de/para `Date` (`src/utils/dbHelpers.js`).
+- `numeric` chega como texto: converta com `Number()` ao responder.
+- Colunas `timestamp` **sem fuso** (`hora_entrada`, `hora_saida`) são lidas e gravadas como UTC.

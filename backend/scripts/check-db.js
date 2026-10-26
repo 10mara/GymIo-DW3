@@ -1,4 +1,4 @@
-const { checkDatabaseConnection, disconnectDatabase } = require("../src/config/prisma");
+const { checkDatabaseConnection, closeDatabaseConnection } = require("../db");
 
 (async () => {
   try {
@@ -8,6 +8,6 @@ const { checkDatabaseConnection, disconnectDatabase } = require("../src/config/p
     console.error("❌ Erro ao conectar no PostgreSQL:", err.message, "| código:", err.code || "N/A");
     process.exitCode = 1;
   } finally {
-    await disconnectDatabase();
+    await closeDatabaseConnection();
   }
 })();

@@ -24,9 +24,8 @@ const env = {
 
   databaseUrl: required("DATABASE_URL"),
 
-  dbPoolMax: Number(
-    process.env.DB_POOL_MAX || 10
-  ),
+  // Tamanho do pool: DB_POOL_MAX, ou `connection_limit` da DATABASE_URL, ou 5 (padrão em db/index.js).
+  dbPoolMax: Number(process.env.DB_POOL_MAX || 0) || null,
 
   dbIdleTimeoutMs: Number(
     process.env.DB_IDLE_TIMEOUT_MS || 30000

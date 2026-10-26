@@ -1,47 +1,80 @@
-const { prisma } = require("../../config/prisma");
+const { and, eq, isNull, or, asc, desc } = require("drizzle-orm");
+const { db, schema } = require("../../../db");
+const { CAMPOS_DATA, doBanco, primeiro, igualSemCaixa, inserirUm, atualizarUm } = require("../../utils/dbHelpers");
 
-const includeFuncionario = {
-  funcionarios: {
-    where: { deletedAt: null },
-    include: { cargo: { select: { id: true, nomeCargo: true } } },
-    orderBy: { dataAdmissao: "desc" },
-    take: 1,
-  },
-};
+const { pessoa, funcionario, cargo } = schema;
 
-const findPessoaByEmail = (email) =>
-  prisma.pessoa.findFirst({
-    where: { email: { equals: email, mode: "insensitive" }, deletedAt: null },
-    include: includeFuncionario,
-  });
+/** Funcionário mais recente (não excluído) da pessoa, com o cargo: { ...funcionario, cargo: { id, nomeCargo } | null } */
+async function funcionarioAtual(pessoaId) {
+  const linha = primeiro(
+    await db
+      .select({ f: funcionario, c: cargo })
+      .from(funcionario)
+      .leftJoin(cargo, eq(cargo.id, funcionario.cargoId))
+      .where(and(eq(funcionario.pessoaId, pessoaId), isNull(funcionario.deletedAt)))
+      .orderBy(desc(funcionario.dataAdmissao), asc(funcionario.id))
+      .limit(1),
+  );
+  if (!linha) return null;
+  return {
+    ...doBanco(linha.f, CAMPOS_DATA.funcionario),
+    cargo: linha.c ? { id: linha.c.id, nomeCargo: linha.c.nomeCargo } : null,
+  };
+}
 
-const findPessoaById = (id) =>
-  prisma.pessoa.findFirst({
-    where: { id, deletedAt: null },
-    include: includeFuncionario,
-  });
+/** Anexa `funcionarios: [...]` à pessoa (mesmo formato que o service espera). */
+async function comFuncionario(linhaPessoa) {
+  if (!linhaPessoa) return null;
+  const atual = await funcionarioAtual(linhaPessoa.id);
+  return { ...doBanco(linhaPessoa, CAMPOS_DATA.pessoa), funcionarios: atual ? [atual] : [] };
+}
+
+const findPessoaByEmail = async (email) =>
+  comFuncionario(
+    primeiro(
+      await db
+        .select()
+        .from(pessoa)
+        .where(and(igualSemCaixa(pessoa.email, email), isNull(pessoa.deletedAt)))
+        .limit(1),
+    ),
+  );
+
+const findPessoaById = async (id) =>
+  comFuncionario(
+    primeiro(await db.select().from(pessoa).where(and(eq(pessoa.id, id), isNull(pessoa.deletedAt))).limit(1)),
+  );
 
 // Inclui excluídos de propósito: CPF/e-mail são únicos no banco mesmo após exclusão lógica.
-const findPessoaByCpfOrEmail = (cpf, email) =>
-  prisma.pessoa.findFirst({
-    where: { OR: [{ cpf }, { email: { equals: email, mode: "insensitive" } }] },
-    select: { id: true },
-  });
+const findPessoaByCpfOrEmail = async (cpf, email) =>
+  primeiro(
+    await db
+      .select({ id: pessoa.id })
+      .from(pessoa)
+      .where(or(eq(pessoa.cpf, cpf), igualSemCaixa(pessoa.email, email)))
+      .limit(1),
+  );
 
-const findCargoByName = (nome) =>
-  prisma.cargo.findFirst({
-    where: { nomeCargo: { equals: nome, mode: "insensitive" }, deletedAt: null },
-    select: { id: true, nomeCargo: true },
-  });
+const findCargoByName = async (nome) =>
+  primeiro(
+    await db
+      .select({ id: cargo.id, nomeCargo: cargo.nomeCargo })
+      .from(cargo)
+      .where(and(igualSemCaixa(cargo.nomeCargo, nome), isNull(cargo.deletedAt)))
+      .limit(1),
+  );
 
-const updatePasswordHash = (id, hash) =>
-  prisma.pessoa.update({ where: { id }, data: { password: hash }, select: { id: true } });
+const updatePasswordHash = async (id, hash) => {
+  await atualizarUm(db, pessoa, id, { password: hash });
+  return { id };
+};
 
 // Criação atômica: pessoa + funcionário (ou nada).
-const createPessoaFuncionario = ({ pessoa, funcionario }) =>
-  prisma.pessoa.create({
-    data: { ...pessoa, funcionarios: { create: funcionario } },
-    select: { id: true, nome: true, cpf: true, email: true, telefone: true },
+const createPessoaFuncionario = ({ pessoa: dadosPessoa, funcionario: dadosFuncionario }) =>
+  db.transaction(async (tx) => {
+    const criada = await inserirUm(tx, pessoa, dadosPessoa, CAMPOS_DATA.pessoa);
+    await inserirUm(tx, funcionario, { pessoaId: criada.id, ...dadosFuncionario }, CAMPOS_DATA.funcionario);
+    return { id: criada.id, nome: criada.nome, cpf: criada.cpf, email: criada.email, telefone: criada.telefone };
   });
 
 module.exports = {

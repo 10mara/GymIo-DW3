@@ -1,9 +1,9 @@
 /**
- * Converte o resultado do Prisma (camelCase, Date) para o formato que o frontend
+ * Converte o resultado do repository (camelCase, Date) para o formato que o frontend
  * (acessoService.normalizarAcesso) já consome: snake_case, datas em ISO e
  * aluno -> pessoa aninhados.
  *
- * hora_entrada / hora_saida são colunas `timestamp` (sem fuso) gravadas em UTC; o Prisma as devolve
+ * hora_entrada / hora_saida são colunas `timestamp` (sem fuso) gravadas em UTC; o Drizzle as devolve
  * como UTC e o toISOString() adiciona o "Z", então o navegador converte para o horário local corretamente.
  */
 const iso = (d) => (d ? d.toISOString() : null);
