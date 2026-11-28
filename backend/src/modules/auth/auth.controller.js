@@ -17,7 +17,15 @@ exports.me = (req, res) => {
   res.json({ user: req.user });
 };
 
-exports.register = asyncHandler(async (req, res) => {
+exports.esqueciSenha = asyncHandler(async (req, res) => {
+  res.json(await service.esqueciSenha(req.body || {}));
+});
+
+exports.redefinirSenha = asyncHandler(async (req, res) => {
+  res.json(await service.redefinirSenha(req.body || {}));
+});
+
+exports.register =asyncHandler(async (req, res) => {
   const pessoa = await service.register(req.body || {});
   res.status(201).json({ mensagem: "Cadastro realizado com sucesso.", user: pessoa, pessoa });
 });

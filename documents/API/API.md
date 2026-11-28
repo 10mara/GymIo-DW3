@@ -54,6 +54,8 @@ Este cookie é utilizado automaticamente para acessar as rotas protegidas.
 | POST | /api/auth/login | Login |
 | POST | /api/auth/logout | Logout |
 | GET | /api/auth/me | Dados do usuário autenticado |
+| POST | /api/auth/esqueci-senha | Envia link de redefinição de senha por e-mail |
+| POST | /api/auth/redefinir-senha | Redefine a senha com o token do link |
 
 ---
 

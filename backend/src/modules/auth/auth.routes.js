@@ -11,4 +11,8 @@ router.post("/login", controller.login);
 router.post("/logout", controller.logout);
 router.get("/me", authMiddleware, controller.me);
 
+// Esqueci a senha (públicas: quem esqueceu a senha não está logado)
+router.post("/esqueci-senha", controller.esqueciSenha);
+router.post("/redefinir-senha", controller.redefinirSenha);
+
 module.exports = router;

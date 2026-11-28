@@ -24,6 +24,17 @@ const env = {
   cookieMaxAgeMs: Number(process.env.COOKIE_MAX_AGE_MS || 8 * 60 * 60 * 1000),
 
   timezone: process.env.APP_TIMEZONE || "America/Sao_Paulo",
+
+  // Esqueci a senha: validade do link (minutos) e SMTP opcional.
+  // Sem SMTP_HOST (ou sem o pacote nodemailer), o link é só mostrado no console do backend.
+  resetSenhaMinutos: Number(process.env.RESET_SENHA_MINUTOS || 30),
+  smtp: {
+    host: process.env.SMTP_HOST || "",
+    port: Number(process.env.SMTP_PORT || 587),
+    user: process.env.SMTP_USER || "",
+    pass: process.env.SMTP_PASS || "",
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || "GymIO <no-reply@gymio.local>",
+  },
 };
 
 if (env.isProd && env.jwtSecret.length < 32) {

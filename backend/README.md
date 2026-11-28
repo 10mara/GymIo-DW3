@@ -74,3 +74,25 @@ Se gerar um arquivo `.sql` novo em `drizzle/`, leia-o antes de qualquer coisa: a
 - Colunas `date` chegam como texto `"AAAA-MM-DD"`; os repositories convertem de/para `Date` (`src/utils/dbHelpers.js`).
 - `numeric` chega como texto: converta com `Number()` ao responder.
 - Colunas `timestamp` **sem fuso** (`hora_entrada`, `hora_saida`) são lidas e gravadas como UTC.
+
+## Esqueci a senha
+
+Rotas: `POST /api/auth/esqueci-senha` e `POST /api/auth/redefinir-senha` (tela no front: `/redefinir-senha?token=...`).
+
+O link vale 30 minutos e só pode ser usado uma vez; no banco fica só o hash (SHA-256) do token,
+nas colunas `password_reset_token` e `passeword_reset_expires` da tabela `pessoa`.
+
+**Sem servidor de e-mail (padrão em desenvolvimento):** o link aparece no console do backend e
+no modal de sucesso do login ("Modo de teste").
+
+**Para enviar e-mail de verdade:** `npm install nodemailer` e adicione no `.env`:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=seuemail@gmail.com
+SMTP_PASS=senha-de-app-do-google
+SMTP_FROM="GymIO <seuemail@gmail.com>"
+# opcional: RESET_SENHA_MINUTOS=30
+```
+(No Gmail, `SMTP_PASS` é uma "senha de app", não a senha normal da conta.)

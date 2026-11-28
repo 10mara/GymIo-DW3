@@ -4,6 +4,7 @@ import "./styles/globals.css";
 
 import Pessoa from "./pages/Pessoa"
 import Login from "./pages/Login";
+import RedefinirSenha from "./pages/RedefinirSenha";
 import Dashboard from "./pages/Dashboard";
 import Alunos from "./pages/Alunos";
 import Planos from "./pages/Planos";
@@ -21,6 +22,7 @@ function App() {
 
         {/* Auth */}
         <Route path="/" element={<Login />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenha />} />
 
         {/* App */}
         <Route path="/dashboard" element={

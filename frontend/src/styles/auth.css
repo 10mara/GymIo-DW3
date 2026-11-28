@@ -296,6 +296,32 @@ body {
 
 
 
+/* Mensagens do "esqueci a senha" */
+.auth-erro {
+  color: #dc2626 !important;
+  font-size: 13px;
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+.auth-link-teste {
+  font-size: 12px !important;
+  background: #fef9c3;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.auth-link-teste a {
+  color: #2563eb;
+}
+
+.auth-button:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* RESPONSIVO */
 @media (max-width: 900px) {
   .auth-container {

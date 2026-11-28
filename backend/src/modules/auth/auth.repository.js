@@ -69,6 +69,32 @@ const updatePasswordHash = async (id, hash) => {
   return { id };
 };
 
+/* ----------------------------- esqueci a senha ----------------------------- */
+
+/** Grava o hash (SHA-256) do token de redefinição e quando ele expira. O token puro nunca vai ao banco. */
+const salvarTokenRedefinicao = async (id, tokenHash, expiraEm) => {
+  await atualizarUm(db, pessoa, id, { passwordResetToken: tokenHash, passwordResetExpires: expiraEm });
+  return { id };
+};
+
+/** Pessoa (não excluída) dona do token, com o funcionário anexado. A validade é conferida no service. */
+const findPessoaByResetToken = async (tokenHash) =>
+  comFuncionario(
+    primeiro(
+      await db
+        .select()
+        .from(pessoa)
+        .where(and(eq(pessoa.passwordResetToken, tokenHash), isNull(pessoa.deletedAt)))
+        .limit(1),
+    ),
+  );
+
+/** Troca a senha e invalida o token (uso único). */
+const redefinirSenha = async (id, hash) => {
+  await atualizarUm(db, pessoa, id, { password: hash, passwordResetToken: null, passwordResetExpires: null });
+  return { id };
+};
+
 // Criação atômica: pessoa + funcionário (ou nada).
 const createPessoaFuncionario = ({ pessoa: dadosPessoa, funcionario: dadosFuncionario }) =>
   db.transaction(async (tx) => {
@@ -84,4 +110,7 @@ module.exports = {
   findCargoByName,
   updatePasswordHash,
   createPessoaFuncionario,
+  salvarTokenRedefinicao,
+  findPessoaByResetToken,
+  redefinirSenha,
 };

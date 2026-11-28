@@ -12,6 +12,8 @@ process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = "postgresql://teste:teste@localhost:5432/teste";
 process.env.JWT_SECRET = "segredo-de-teste-com-mais-de-32-caracteres-ok";
 process.env.APP_TIMEZONE = "America/Sao_Paulo";
+// Nunca envia e-mail de verdade nos testes, mesmo com SMTP no .env (o dotenv não sobrescreve variáveis já definidas).
+process.env.SMTP_HOST = "";
 
 const path = require("path");
 const Module = require("module");

@@ -18,6 +18,36 @@ export default function Login() {
   const [showModal, setShowModal] = useState(false);
   const [emailRecuperacao, setEmailRecuperacao] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erroRecuperacao, setErroRecuperacao] = useState("");
+  // Só vem preenchido em desenvolvimento quando o backend não tem SMTP configurado
+  const [linkTeste, setLinkTeste] = useState("");
+
+  const abrirRecuperacao = () => {
+    setEmailRecuperacao(email);
+    setErroRecuperacao("");
+    setShowModal(true);
+  };
+
+  const handleEsqueciSenha = async () => {
+    if (!emailRecuperacao.trim()) {
+      setErroRecuperacao("Informe o e-mail.");
+      return;
+    }
+
+    try {
+      setEnviando(true);
+      setErroRecuperacao("");
+      const resposta = await authService.esqueciSenha(emailRecuperacao.trim());
+      setLinkTeste(resposta.linkRedefinicao || "");
+      setShowModal(false);
+      setShowSuccess(true);
+    } catch (error) {
+      setErroRecuperacao(error.response?.data?.erro || "Erro ao solicitar a recuperação.");
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -89,7 +119,7 @@ export default function Login() {
 
           <div
             className="auth-link"
-            onClick={() => setShowModal(true)}
+            onClick={abrirRecuperacao}
           >
             Esqueceu a senha?
           </div>
@@ -108,31 +138,36 @@ export default function Login() {
         <div className="modal-box">
 
           <h3>Recuperar senha</h3>
-          <p>Digite seu email para receber as instruções</p>
+          <p>Digite seu email para receber o link de redefinição</p>
 
           <input
             type="email"
             placeholder="seu@email.com"
             value={emailRecuperacao}
             onChange={(e) => setEmailRecuperacao(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleEsqueciSenha()}
+            autoFocus
           />
+
+          {erroRecuperacao && <p className="auth-erro">{erroRecuperacao}</p>}
 
           <div className="modal-actions">
             <button
+              type="button"
               className="btn-secondary"
               onClick={() => setShowModal(false)}
+              disabled={enviando}
             >
               Cancelar
             </button>
 
             <button
+              type="button"
               className="btn-primary"
-              onClick={() => {
-                setShowModal(false);
-                setShowSuccess(true);
-              }}
+              onClick={handleEsqueciSenha}
+              disabled={enviando}
             >
-              Enviar
+              {enviando ? "Enviando..." : "Enviar"}
             </button>
           </div>
 
@@ -147,12 +182,19 @@ export default function Login() {
 
           <div className="check">✔</div>
 
-          <h3>Senha enviada!</h3>
+          <h3>Verifique seu e-mail</h3>
           <p>
-            Enviamos sua senha para:
+            Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha para:
             <br />
             <strong>{emailRecuperacao}</strong>
           </p>
+
+          {linkTeste && (
+            <p className="auth-link-teste">
+              Modo de teste (sem servidor de e-mail):{" "}
+              <a href={linkTeste}>abrir link de redefinição</a>
+            </p>
+          )}
 
           <button
             className="btn-primary"

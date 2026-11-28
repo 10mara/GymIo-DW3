@@ -6,6 +6,7 @@ const env = require("../../config/env");
 const AppError = require("../../utils/AppError");
 const { todayISO, parseDateOnly } = require("../../utils/date");
 const { isValidEmail, isValidCPF, missingFields } = require("../../utils/validators");
+const mailer = require("../../utils/mailer");
 const repository = require("./auth.repository");
 
 const BCRYPT_ROUNDS = 10;
@@ -149,9 +150,77 @@ async function register(body) {
   return pessoa;
 }
 
+/* ----------------------------- esqueci a senha ----------------------------- */
+
+const MENSAGEM_ESQUECI =
+  "Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.";
+
+const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+/**
+ * Passo 1: gera um link de uso único e válido por env.resetSenhaMinutos.
+ * A resposta é sempre a mesma, exista ou não o e-mail (não revela quem tem conta).
+ * Em desenvolvimento sem SMTP, devolve também `linkRedefinicao` para testar sem e-mail.
+ */
+async function esqueciSenha({ email }) {
+  if (typeof email !== "string" || !email.trim()) throw new AppError(400, "Informe o e-mail.");
+  if (!isValidEmail(email.trim())) throw new AppError(400, "Email inválido.");
+
+  const resposta = { mensagem: MENSAGEM_ESQUECI };
+  const pessoa = await repository.findPessoaByEmail(email.trim());
+  if (!podeAcessarSistema(pessoa)) return resposta;
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiraEm = new Date(Date.now() + env.resetSenhaMinutos * 60 * 1000);
+  await repository.salvarTokenRedefinicao(pessoa.id, hashToken(token), expiraEm);
+
+  const link = `${env.frontendUrl.replace(/\/$/, "")}/redefinir-senha?token=${token}`;
+  const { enviado } = await mailer.enviarEmail({
+    para: pessoa.email,
+    assunto: "GymIO - Redefinição de senha",
+    texto:
+      `Olá, ${pessoa.nome}!\n\nRecebemos um pedido para redefinir sua senha no GymIO.\n` +
+      `Acesse o link abaixo (válido por ${env.resetSenhaMinutos} minutos):\n${link}\n\n` +
+      "Se não foi você, ignore este e-mail: sua senha continua a mesma.",
+    html:
+      `<p>Olá, ${escaparHtml(pessoa.nome)}!</p><p>Recebemos um pedido para redefinir sua senha no GymIO.</p>` +
+      `<p><a href="${link}">Clique aqui para criar uma nova senha</a> (válido por ${env.resetSenhaMinutos} minutos).</p>` +
+      "<p>Se não foi você, ignore este e-mail: sua senha continua a mesma.</p>",
+  });
+
+  if (!enviado && !env.isProd) resposta.linkRedefinicao = link;
+  return resposta;
+}
+
+/** Passo 2: valida o token e grava a nova senha (o token deixa de valer). */
+async function redefinirSenha({ token, senha, confirmar }) {
+  if (typeof token !== "string" || !token.trim()) throw new AppError(400, "Link de redefinição inválido.");
+  if (typeof senha !== "string" || !senha) throw new AppError(400, "Informe a nova senha.");
+  if (senha.length < SENHA_MIN) {
+    throw new AppError(400, `A senha deve ter pelo menos ${SENHA_MIN} caracteres.`);
+  }
+  if (senha !== confirmar) throw new AppError(400, "As senhas não coincidem.");
+
+  const pessoa = await repository.findPessoaByResetToken(hashToken(token.trim()));
+  const expira = pessoa?.passwordResetExpires ? new Date(pessoa.passwordResetExpires) : null;
+  // `!(x > agora)` também recusa data inválida (NaN).
+  if (!pessoa || !expira || !(expira.getTime() > Date.now()) || !podeAcessarSistema(pessoa)) {
+    throw new AppError(400, "Link de redefinição inválido ou expirado. Solicite um novo.");
+  }
+
+  await repository.redefinirSenha(pessoa.id, await bcrypt.hash(senha, BCRYPT_ROUNDS));
+  return { mensagem: "Senha redefinida com sucesso. Faça login com a nova senha." };
+}
+
+function escaparHtml(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
 module.exports = {
   login,
   register,
+  esqueciSenha,
+  redefinirSenha,
   getSessionUser,
   definirCookie,
   limparCookie,

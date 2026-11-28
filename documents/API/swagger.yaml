@@ -588,6 +588,55 @@ paths:
                   user: { $ref: "#/components/schemas/SessionUser" }
         "401": { description: Não autenticado / sessão inválida }
 
+  /api/auth/esqueci-senha:
+    post:
+      tags: [Autenticação]
+      summary: Envia por e-mail um link para redefinir a senha (válido por 30 min, uso único)
+      description: >
+        Resposta sempre igual, exista ou não o e-mail. Em desenvolvimento sem SMTP configurado,
+        devolve também `linkRedefinicao` e mostra o link no console do backend.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, example: ana@gymio.com }
+      responses:
+        "200":
+          description: Pedido recebido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensagem: { type: string }
+                  linkRedefinicao: { type: string, description: Só em desenvolvimento sem SMTP }
+        "400": { description: E-mail vazio ou inválido }
+
+  /api/auth/redefinir-senha:
+    post:
+      tags: [Autenticação]
+      summary: Define a nova senha usando o token do link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, senha, confirmar]
+              properties:
+                token: { type: string }
+                senha: { type: string, minLength: 6 }
+                confirmar: { type: string }
+      responses:
+        "200": { description: Senha redefinida }
+        "400": { description: Token inválido/expirado, senha curta ou senhas diferentes }
+
   /api/pessoas:
     get:
       tags: [Pessoas]
